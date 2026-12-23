@@ -1,0 +1,50 @@
+{
+  "original_file": "D:\\workspace_py\\proyecto_sensores\\prototipo_raspberry\\terminal_virtual\\results\\20261223T163729_474470Z_2d0f7f71\\virtual_measurements.csv",
+  "remote_file": "D:\\workspace_py\\proyecto_sensores\\prototipo_raspberry\\terminal_virtual\\results\\20261223T163729_474470Z_2d0f7f71\\terminal_virtual_1.csv",
+  "criterion": "exact_device_and_local_timestamp_without_value_based_matching",
+  "remote_timezone": "UTC-03:00",
+  "originals": 6172,
+  "remotes": 6172,
+  "paired": 6172,
+  "original_coverage_pct": 100.0,
+  "originals_unpaired": 0,
+  "remotes_unpaired": 0,
+  "ambiguous_keys": 0,
+  "all_six_values_equal": 6172,
+  "rows_with_value_differences": 0,
+  "batches_verified": 6172,
+  "batch_mismatches": 0,
+  "batch_unavailable": 0,
+  "parameters": {
+    "ph": {
+      "different": 0,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    "con": {
+      "different": 0,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    "od": {
+      "different": 0,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    "tur": {
+      "different": 0,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    "tsd": {
+      "different": 0,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    },
+    "tem": {
+      "different": 0,
+      "max_absolute_error": 0.0,
+      "mean_absolute_error": 0.0
+    }
+  }
+}
