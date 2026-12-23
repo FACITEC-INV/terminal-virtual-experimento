@@ -1,1 +1,1 @@
-# Python 3.10+. Solo biblioteca estandar; no requiere pip install.
+# Python 3.10+. Standard library only; no pip install required.

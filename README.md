@@ -1,178 +1,194 @@
-# Terminal virtual de calidad del agua
+# Virtual water quality terminal
 
-## Pareado de originales y exportacion remota
+## Matching original readings with the remote export
 
-Guardar los datos de la terminal virtual exportados del servidor remoto como
-`remote_virtual_data.csv` en el directorio del experimento y ejecutar:
+Save the virtual terminal data exported from the remote server as
+`remote_virtual_data.csv` in the experiment directory, then run:
 
 ```powershell
-python pair_measurements.py results/<directorio-del-experimento>
+python pair_measurements.py results/<experiment-directory>
 ```
 
-El pareado usa UUID de dispositivo y fecha exacta; interpreta la fecha remota
-sin zona con el offset de simulation_start del config_snapshot del experimento.
-No compara por posicion ni usa los valores para decidir la correspondencia.
-Los identificadores UUID originales y numericos remotos se conservan por separado.
-Verifica los seis parametros con aritmetica decimal y compara lote_id contra
-SQLite en modo solo lectura. Los duplicados de clave se reportan como ambiguos.
-Genera en una nueva carpeta pairing_* el detalle, resumen, originales y remotas
-sin pareja, y claves ambiguas. No modifica los archivos de entrada ni M3.
+Matching uses the device UUID and exact timestamp. Remote timestamps without a
+time zone are interpreted using the `simulation_start` offset in the experiment's
+`config_snapshot.json`. Rows are not matched by position or measurement values.
+Original UUID identifiers and remote numeric identifiers are preserved separately.
+The script checks all six parameters using decimal arithmetic and compares
+`lote_id` against SQLite in read-only mode. Duplicate keys are reported as ambiguous.
+A new `pairing_*` directory contains the details, summary, unmatched original and
+remote readings, and ambiguous keys. Input files and M3 are not modified.
 
-## Conductividad y TDS: escenario estable
+## Conductivity and TDS: stable scenario
 
-Se configura conductividad central 350 microS/cm, con limites simulados 330-370,
-y TDS derivado con factor 0.5: centro 175 ppm y limites 165-185 ppm.
-Estos limites estrechos son una eleccion del escenario, no valores normativos
-ni un intervalo universal de agua potable. El generador retorna suavemente al
-centro, de modo que no recorre necesariamente todos los limites configurados.
-La relacion TDS/conductividad es una aproximacion configurable; no una medicion
-independiente. Los demas parametros y los datos historicos se conservan.
+The conductivity center is 350 microS/cm, with simulated bounds of 330-370.
+TDS is derived using a factor of 0.5: a center of 175 ppm and bounds of 165-185 ppm.
+These narrow bounds are a scenario choice, not regulatory values or a universal
+drinking water range. The generator gently returns toward the center, so it does
+not necessarily cover the full configured range. The TDS/conductivity relationship
+is a configurable approximation, not an independent measurement. Other parameters
+and historical data are preserved.
 
-Referencias consultadas: la EPA describe conductividad habitual en aguas potables
-de EE.UU. de 50 a 1500 microS/cm en su informe de indicadores de distribucion:
+References consulted: the EPA describes typical conductivity in US drinking water
+as 50 to 1500 microS/cm in its distribution system indicators report:
 https://www.epa.gov/sites/default/files/2021-05/documents/issuepaper_tcr_indicators_posted.pdf
-La OMS indica buena aceptabilidad de sabor, generalmente, con TDS inferiores a
-unos 600 mg/L; eso no establece por si solo la potabilidad:
+The WHO generally describes good taste acceptability below approximately
+600 mg/L TDS; this alone does not establish drinking water safety:
 https://cdn.who.int/media/docs/default-source/wash-documents/water-safety-and-quality/dwq-guidelines-4/gdwq_4ed_with_third-addenda_acceptability-aspects.pdf
 
-## Cambio de funcionamiento: reloj simulado y ejecucion secuencial
+## Operating modes: simulated clock and sequential execution
 
-Configurar `simulation_start` en `config.json` para elegir la fecha y hora de
-la primera lectura, por ejemplo `"simulation_start": "2026-12-23T06:00:00-03:00"`.
-Tambien se acepta `"2026-12-23T06:00:00"`, interpretado en la zona local del
-equipo. Con `null` o cadena vacia se usa la hora real de arranque. Debe incluir
-fecha y hora; no basta solo la fecha. Esta opcion solo afecta al modo simulado:
-no programa ni retrasa el arranque del proceso. Las siguientes lecturas avanzan
-cada 7 segundos desde esa fecha, durante las 12 horas simuladas configuradas.
-El resumen separa `simulation_start` del inicio real `start` del experimento.
+Set `simulation_start` in `config.json` to choose the first reading's date and time,
+for example `"simulation_start": "2026-12-23T06:00:00-03:00"`.
+`"2026-12-23T06:00:00"` is also accepted and interpreted in the computer's local
+time zone. With `null` or an empty string, the actual startup time is used.
+Both date and time are required; a date alone is insufficient. This option only
+affects simulated mode: it does not schedule or delay process startup. Subsequent
+readings advance every 7 seconds from that timestamp over the configured 12
+simulated hours. The summary separates `simulation_start` from the experiment's
+actual `start` time.
 
-La configuracion actual usa `time_mode: "simulated"`. Se toma una hora inicial
-y las fechas de las lecturas se calculan sumando 0, 7, 14, 21... segundos.
-No hay esperas reales: al llegar a 300 segundos virtuales se envia un lote,
-se espera su respuesta y se continua generando hasta el siguiente envio.
-No hay adquisicion concurrente durante las solicitudes. Si dos eventos coinciden,
-primero se adquiere y luego se envia. Se preservan loteId y contenido en reintentos.
-`duration_seconds` representa segundos **simulados** en este modo; null continua
-hasta Ctrl+C y puede producir muchos datos y envios rapidamente.
-Los eventos y tiempos HTTP siguen siendo reales para medir las solicitudes;
-solo las fechas de adquisicion y el calendario de eventos son simulados.
-El resumen indica el modo, duracion real y duracion simulada. El intervalo observado
-corresponde a las fechas generadas; no es una medida de periodicidad fisica.
-No se calcula adquisicion-confirmacion mezclando fechas simuladas con horas reales.
-Puede haber lecturas fechadas en el futuro respecto del servidor.
+The configuration uses `time_mode: "simulated"`. Reading timestamps are calculated
+by adding 0, 7, 14, 21... seconds to the initial time. There are no real acquisition
+waits: a batch is sent whenever the configured synchronization interval elapses,
+its response is awaited, and generation continues until the next transmission.
+The published configuration uses `sync_seconds: 120`; earlier examples used 300.
+Acquisition does not run concurrently with requests. When two events coincide,
+acquisition happens first, followed by transmission. Retries preserve `loteId`
+and batch contents. In this mode, `duration_seconds` means **simulated** seconds;
+`null` continues until Ctrl+C and can quickly produce many readings and requests.
+HTTP events and timing remain real so requests can be measured; only acquisition
+timestamps and event scheduling are simulated. The summary reports the mode, real
+duration, and simulated duration. The observed acquisition interval describes
+generated timestamps, not physical sampling periodicity. Acquisition-to-confirmation
+time is not calculated by mixing simulated timestamps with real times. Reading
+timestamps may be in the future relative to the server.
 
-Para recuperar la ejecucion original con hilos y esperas reales, configurar
-`time_mode: "real"`. Las descripciones de intervalos reales mas abajo corresponden
-a ese modo. Las validaciones antiguas de VALIDATION.md corresponden al modo real.
+To restore the original threaded execution with real waits, set `time_mode: "real"`.
+The real-time interval descriptions below apply to that mode. Historical checks
+in `VALIDATION.md` also refer to real mode.
 
-Implementacion independiente de M1 y M2 en Python 3.10+, sin dependencias externas.
-Todos los valores son **sinteticos**, no mediciones reales ni limites regulatorios.
-No hay eventos de contaminacion, perdida de confirmaciones ni fallos inducidos.
+M1 and M2 are implemented independently in Python 3.10+, with no external
+dependencies. All values are **synthetic**, not physical measurements or regulatory
+limits. No contamination events, lost acknowledgments, or induced failures are
+part of the experiment.
 
-M1 genera valores con paseo aleatorio acotado y retorno suave al centro, semilla
-configurable, TDS = conductividad * 0.5 y dependencia inversa aproximada del
-oxigeno respecto de la temperatura. Los rangos y centros estan en `config.json`.
-La temperatura y el oxigeno no representan un modelo termodinamico calibrado.
-La interfaz en memoria `readline()` emite las etiquetas UTF-8 de `sensor_service.py`.
-M2 normaliza esas lineas, persiste inmediatamente en SQLite y envia en otro hilo.
+M1 generates values using a bounded random walk with gentle mean reversion and a
+configurable seed. TDS = conductivity * 0.5, and dissolved oxygen has an approximate
+inverse relationship with temperature. Ranges and centers are in `config.json`.
+Temperature and oxygen do not represent a calibrated thermodynamic model.
+The in-memory `readline()` interface emits the UTF-8 labels used by
+`sensor_service.py`. M2 normalizes these lines and immediately persists readings
+in SQLite; in real mode, transmission runs in a separate thread.
 
-## Instalacion y configuracion
+## Installation and configuration
 
-Desde la raiz del repositorio, en PowerShell:
+From the repository root, in PowerShell:
 
 ```powershell
 Copy-Item .env.example .env
-# Editar DEVICE_TOKEN en .env y base_url en config.json antes de ejecutar.
+# Set DEVICE_TOKEN in .env and check base_url in config.json before running.
 python main.py
 ```
 
-No se recibio un JWT de este dispositivo. No reutilizar el de la terminal fisica.
-El UUID predeterminado es `c78c4bba-cb64-41c8-bd93-de7c30e03a70`.
-La direccion del servidor y endpoints se copiaron del `config.json` fisico:
-la direccion es un marcador que debe sustituirse por la direccion real.
-`url_consulta` se conserva como referencia; la terminal no descarga configuracion
-remota para evitar que cambie sus intervalos experimentales.
-El archivo `.env` esta ignorado por Git. No publicar ni copiar sus credenciales
-en los resultados. La renovacion de JWT usa `/sync/refresh-token` y guarda el
-nuevo token en ese archivo; el lote se reintenta en el siguiente ciclo.
+Provide a JWT for this device; do not reuse the physical terminal's token.
+The default UUID is `c78c4bba-cb64-41c8-bd93-de7c30e03a70`.
+The server address and endpoints were adapted from the physical terminal's
+`config.json`. Check that the configured address points to your intended server.
+`url_consulta` is retained for reference; the terminal does not download remote
+configuration, to avoid changing its experimental intervals.
+Git ignores `.env`. Do not publish credentials or copy them into results.
+JWT renewal uses `/sync/refresh-token` and saves the new token in that file;
+the batch is retried during the next cycle.
 
-`duration_seconds: null` ejecuta hasta Ctrl+C o SIGTERM; un numero positivo
-limita la duracion real en segundos. Adquisicion inmediata y luego cada 7 s;
-primer envio a los 300 s y despues cada 300 s. Un lote normal contiene 42/43
-lecturas. Los hilos son independientes y usan plazos monotonicos; no se recuperan
-ciclos atrasados acelerando la generacion. Al cerrar se espera la solicitud HTTP
-en curso y se escribe el resumen. No se hace un envio adicional fuera de horario:
-los pendientes se retoman automaticamente al siguiente arranque.
+In real mode, `duration_seconds: null` runs until Ctrl+C or SIGTERM; a positive
+number limits the real duration in seconds. Acquisition starts immediately and
+then follows `acquisition_seconds` (7 seconds in the published configuration).
+Transmission starts after `sync_seconds` and repeats at that interval. For the
+historical 300-second synchronization interval, a normal batch contains 42/43
+readings. Threads are independent and use monotonic deadlines; missed cycles are
+not recovered by speeding up generation. Shutdown waits for the active HTTP
+request and writes the summary. No extra transmission is made outside the schedule:
+pending readings are automatically resumed at the next startup.
 
-SQLite usa WAL y transacciones; `data/virtual.db` conserva mediciones y el JSON
-inmutable de cada lote, incluidos los numeros de intento tras reinicios. Un lote
-pendiente siempre tiene prioridad; las lecturas nuevas esperan el siguiente lote.
-El limite por lote es 1000 como en el servicio fisico. No borrar la base para
-resolver un fallo de red. Un bloqueo del sistema operativo impide dos procesos
-sobre la misma base. La terminal fisica usa otros archivos y no se importa.
+SQLite uses WAL and transactions. `data/virtual.db` preserves measurements and each
+batch's immutable JSON, including attempt numbers across restarts. Pending batches
+always take priority; new readings wait for the next batch. The batch limit is
+1000, as in the physical service. Do not delete the database to resolve a network
+failure. An operating system lock prevents two processes from using the same
+database. The physical terminal uses separate files and is not imported.
 
-## Contratos adaptados del proyecto
+## Contracts adapted from the original project
 
-Se adaptaron el mapeo y normalizacion de `sensor_service.py`, los seis campos y
-las transacciones/lotes de `db_service.py`, `payload_lote` y la confirmacion de
-`sync_service.py`, y Bearer/renovacion de `auth_service.py`. No se importan esos
-modulos porque dependen de estado global, archivos fisicos y simulacion de fallos.
-La precision predeterminada de dos decimales es configurable: el lector fisico
-acepta flotantes y este repositorio no contiene el firmware para verificar su
-precision exacta. Los nuevos componentes viven exclusivamente en esta carpeta.
+The implementation adapts mapping and normalization from `sensor_service.py`,
+the six fields and transactions/batches from `db_service.py`, `payload_lote` and
+acknowledgment handling from `sync_service.py`, and Bearer authentication/token
+renewal from `auth_service.py`. These modules are not imported because they depend
+on global state, physical terminal files, and failure simulation. The default
+precision of two decimal places is configurable: the physical reader accepts
+floating-point values, and this repository does not contain firmware to verify
+its exact precision. The new components are contained within this project.
 
-POST a `/lecturas/add`, Content-Type application/json y Authorization Bearer.
-JSON: `dispositivoId`, `loteId`, `lecturas`; cada lectura contiene `fecha`, `od`,
-`ph`, `con`, `tur`, `tsd`, `tem`. SQLite y CSV conservan las fechas de adquisicion
-con zona; al crear el JSON se convierten a hora local del equipo y se omite el
-offset, igual que la terminal fisica: M3 espera java.time.LocalDateTime.
-Configurar el equipo con la zona America/Asuncion. Se acepta exclusivamente
-HTTP 200/201 con objeto JSON `success: true`.
-Si M3 devuelve explicitamente el error de parseo LocalDateTime, se archiva el
-lote rechazado sin alterar su JSON ni marcarlo enviado, y sus lecturas se liberan
-para un nuevo lote con formato corregido. Los demas fallos conservan su lote.
-No se agrega la marca sintetica al contrato del servidor. Si M3 almacena un lote
-pero se pierde la respuesta, la idempotencia depende de su tratamiento de loteId.
+Requests use POST `/lecturas/add`, Content-Type application/json, and Bearer
+authorization. JSON contains `dispositivoId`, `loteId`, and `lecturas`; each reading
+contains `fecha`, `od`, `ph`, `con`, `tur`, `tsd`, and `tem`. These field names and
+configuration keys are retained for compatibility with the server.
+SQLite and CSV preserve acquisition timestamps with time zones. When constructing
+JSON, timestamps are converted to the computer's local time and the offset is
+omitted, matching the physical terminal: M3 expects `java.time.LocalDateTime`.
+Configure the computer's time zone as `America/Asuncion`. Only HTTP 200/201 with a
+JSON object containing `success: true` is accepted.
+If M3 explicitly returns a LocalDateTime parsing error, the rejected batch is
+archived without changing its JSON or marking it as sent. Its readings are released
+for a new batch with the corrected format. Other failures preserve their batch.
+The synthetic marker is not added to the server contract. If M3 stores a batch but
+the response is lost, idempotency depends on its handling of `loteId`.
 
-## Resultados y verificacion
+## Results and verification
 
-Cada ejecucion crea `results/<fecha-UTC>_<id>/` con `virtual_measurements.csv`,
-`virtual_sync.csv`, `virtual_events.log`, `virtual_summary.json` y configuracion
-sin token. Copiar ese directorio permite exportar el experimento. Los CSV indican
-`synthetic`; la respuesta HTTP se reduce a `success` para no registrar contenido
-sensible. Los errores contienen solo la clase de excepcion.
+Each run creates `results/<UTC-timestamp>_<id>/` containing
+`virtual_measurements.csv`, `virtual_sync.csv`, `virtual_events.log`,
+`virtual_summary.json`, and a configuration snapshot without a token. Copy this
+directory to export the experiment. Local generated measurement CSVs include the
+`synthetic` marker. HTTP responses are reduced to `success` to avoid logging
+sensitive content. Errors contain only the exception class.
 
-El resumen cuenta las mediciones de esta ejecucion; `database_pending` incluye
-las anteriores. Los intentos y lotes corresponden a solicitudes de esta ejecucion,
-incluidos lotes recuperados. La tasa de sincronizacion es sincronizadas/locales.
-La latencia HTTP usa perf_counter y excluye el procesamiento local; las estadisticas
-normales incluyen solo envios exitosos en primer intento global del lote.
-Los fallos y reintentos aparecen en el CSV, separados por resultado y numero de
-intento. La desviacion es poblacional; p95 usa interpolacion lineal.
-El tiempo adquisicion-confirmacion se informa aparte e incluye la espera del lote.
-Valores nulos indican que no existen observaciones suficientes, no latencia cero.
+The summary counts readings from the current run; `database_pending` also includes
+previous readings. Attempts and batches describe requests made during this run,
+including recovered batches. The synchronization rate is synchronized/local readings.
+HTTP latency uses `perf_counter` and excludes local processing; normal statistics
+only include successful transmissions on the batch's first overall attempt.
+Failures and retries appear in the CSV, separated by outcome and attempt number.
+Standard deviation is population-based; p95 uses linear interpolation.
+Acquisition-to-confirmation time is reported separately and includes the batch wait
+when timestamps are comparable. Null values mean insufficient observations, not
+zero latency.
 
-Prueba local de adquisicion sin red: configurar una duracion finita y ejecutar
-`python main.py --offline`. Esta ejecucion no prueba integracion
-y sus pendientes se enviaran si posteriormente se usa la misma base en modo normal.
-Para pruebas usar una base y directorio propios dentro de esta carpeta.
-Pruebas automatizadas: `python -m unittest discover -s tests -v`.
-El servidor HTTP local de pruebas nunca contacta M3 ni produce evidencia experimental
-de extensibilidad; sus casos de error son pruebas unitarias, no fallos del experimento.
+For a local acquisition check without network access, configure a finite duration
+and run `python main.py --offline`. This does not test integration, and pending
+readings will be sent if the same database is later used in normal mode.
+Use a separate database and results directory within this project for tests.
+Run automated tests with `python -m unittest discover -s tests -v`.
+The local HTTP test server never contacts M3 and does not provide experimental
+evidence of extensibility. Its error cases are unit tests, not experiment failures.
 
-Para comprobar extensibilidad ejecutar en modo normal durante al menos 10 minutos,
-con M3 y la terminal fisica funcionando, y contrastar los lotes confirmados con
-los registros centrales filtrados por UUID y fecha. En M4 seleccionar ese dispositivo
-y verificar fechas y los seis valores contra el CSV. Registrar tiempos de inicio
-de configuracion y primera confirmacion para medir incorporacion; no se estima
-ese tiempo a partir del desarrollo. Registrar tambien evidencia de actividad de la
-terminal fisica durante el mismo periodo. No se requieren cambios locales en M3/M4,
-pero su compatibilidad y disponibilidad en web necesitan esa comprobacion real.
-La marca sintetica solo esta en archivos locales: identificar este dispositivo
-como experimental al analizar datos centrales. No interpretar los datos como agua real.
+To verify extensibility, run in normal mode for at least 10 minutes with M3 and the
+physical terminal operating. Compare acknowledged batches with central records
+filtered by UUID and timestamp. In M4, select that device and compare timestamps
+and all six values against the CSV. Record configuration start and first
+acknowledgment times to measure onboarding; do not infer that duration from
+development time. Also record evidence of physical terminal activity during the
+same period. No local M3/M4 changes are required, but compatibility and web
+availability require this actual verification. The synthetic marker exists only
+in local files: identify this device as experimental when analyzing central data.
+Do not interpret these readings as measurements of real water.
 
-Limitaciones: servidor real y token pendientes, firmware no disponible, reloj del
-equipo debe estar sincronizado, confirmacion HTTP no prueba por si sola PostgreSQL
-ni M4. El timeout de urllib limita operaciones de socket, no garantiza un plazo
-total estricto ante un servidor que entregue bytes lentamente. Tras un cierre
-forzado SQLite conserva datos; el CSV/resumen de ese arranque puede quedar incompleto.
+Published results are described in [results/README.md](results/README.md).
+`VALIDATION.md` records historical checks, including initial credential limitations
+and a later successful server request. Those records do not represent a fresh
+verification during repository publication.
+
+Limitations: firmware is unavailable, the computer clock must be synchronized,
+and an HTTP acknowledgment alone does not verify PostgreSQL storage or M4.
+The `urllib` timeout limits socket operations; it does not guarantee a strict total
+deadline when a server delivers bytes slowly. After a forced shutdown, SQLite
+preserves data, but that run's CSV and summary may be incomplete.

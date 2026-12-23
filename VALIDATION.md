@@ -1,57 +1,68 @@
-# Validacion realizada el 23 de diciembre de 2026
+# Validation performed on December 23, 2026
 
-## Correccion y prueba real posterior
+This document records historical validation. References to files not included in
+the published results describe evidence from the original working environment.
+The checks below were not rerun when translating or publishing this repository.
 
-El handshake autenticado retorno HTTP 200, success:true. El POST de lecturas
-retornaba HTTP 500 por DateTimeParseException: M3 usa LocalDateTime y no acepta
-el sufijo +00:00. Se adapto la fecha JSON al formato local sin zona que emplea
-la terminal fisica, manteniendo la fecha original en SQLite/CSV.
+## Correction and subsequent live-server check
 
-Se conservaron el contenido y los intentos del lote rechazado
-0f0a98bc-1775-463a-8334-69b303523b79 como evidencia. Tras rechazo explicito de
-parseo, se reasignaron sus lecturas a un nuevo lote con formato compatible.
-El lote 251e5d36-91f8-41d2-9376-f1bed7a9bcb4 transmitio 43 lecturas reales del
-experimento sintetico: HTTP 200, success:true, registros locales confirmados.
-Evidencia: results/verification_datetime_20261223T152503_704995Z/virtual_sync.csv.
-Las cinco pruebas automatizadas pasan. No se verifico directamente PostgreSQL
-ni la visualizacion en M4. Las limitaciones de credenciales que aparecen abajo
-corresponden a la validacion inicial, anterior a esta comprobacion real.
+The authenticated handshake returned HTTP 200, success:true. The readings POST
+previously returned HTTP 500 with DateTimeParseException: M3 uses LocalDateTime
+and does not accept the +00:00 suffix. JSON timestamps were adapted to the local
+format without a time zone used by the physical terminal, while preserving the
+original timestamps in SQLite/CSV.
 
-Entorno: Windows, Python 3.13. Solo se agregaron archivos en terminal_virtual/;
-git diff de archivos existentes vacio al finalizar la comprobacion.
+The contents and attempts of rejected batch
+0f0a98bc-1775-463a-8334-69b303523b79 were retained as evidence. Following the
+explicit parsing rejection, its readings were reassigned to a new batch with a
+compatible format. Batch 251e5d36-91f8-41d2-9376-f1bed7a9bcb4 transmitted 43
+synthetic experiment readings to the live server: HTTP 200, success:true, with
+local records marked as acknowledged.
+Evidence: results/verification_datetime_20261223T152503_704995Z/virtual_sync.csv.
+Five automated tests passed at that stage. PostgreSQL and M4 visualization were
+not checked directly. Credential limitations described below refer to the initial
+validation, before this live-server check.
 
-`python -m unittest discover -s terminal_virtual/tests -v`: 3 pruebas correctas.
+Environment: Windows, Python 3.13. Only files under terminal_virtual/ were added;
+`git diff` for previously existing files was empty at the end of that check.
 
-- 2000 muestras reproducibles, rangos, cambios acotados y TDS derivado.
-- Lote inmutable tras nuevas adquisiciones y reapertura SQLite; contador de
-  intentos persistente; siguiente lote separado tras confirmacion.
-- HTTP real contra loopback, Bearer y estructura JSON, rechazo de success:false,
-  confirmacion success:true, reintento con mismo contenido, exclusion de respuesta
-  sensible y exclusion del reintento de las estadisticas de latencia normal.
+## Initial validation
 
-La primera ejecucion detecto conexiones SQLite sin cerrar; se corrigio el gestor
-de contexto y la repeticion termino correctamente. `compileall` tambien correcto.
+Historical command: `python -m unittest discover -s terminal_virtual/tests -v`:
+3 tests passed.
 
-Ejecucion efectiva sin red:
+- 2000 reproducible samples, valid ranges, bounded changes, and derived TDS.
+- Immutable batch after further acquisition and SQLite reopening; persistent
+  attempt counter; separate next batch after acknowledgment.
+- Actual HTTP over loopback, Bearer authentication and JSON structure, rejection
+  of success:false, acknowledgment of success:true, retry with identical contents,
+  exclusion of sensitive response content, and exclusion of retries from normal
+  latency statistics.
+
+The first run detected unclosed SQLite connections. The context manager was fixed
+and the repeated run completed successfully. `compileall` also passed.
+
+Actual offline execution (historical command from the parent directory):
 
 ```powershell
 python terminal_virtual/main.py --config terminal_virtual/validation_config.json --offline
 ```
 
-Configuracion separada, 7 s de adquisicion, 300 s de sincronizacion (deshabilitada
-por offline), duracion solicitada 15 s. Resultados:
+Separate configuration, 7-second acquisition interval, 300-second synchronization
+interval (disabled by offline mode), and a requested duration of 15 seconds:
 
-- Duracion observada: 15.005806799978018 s.
-- Intervalo medio observado: 7.003835558891296 s.
-- Generadas y almacenadas: 3; sincronizadas: 0; pendientes: 3.
-- Intentos HTTP: 0; errores de servicios: ninguno.
-- Directorio: results/offline_validation/20261223T150352_495818Z_4370041a/.
-- Base separada: data/offline_validation.db.
+- Observed duration: 15.005806799978018 seconds.
+- Observed mean interval: 7.003835558891296 seconds.
+- Generated and stored: 3; synchronized: 0; pending: 3.
+- HTTP attempts: 0; service errors: none.
+- Directory: results/offline_validation/20261223T150352_495818Z_4370041a/.
+- Separate database: data/offline_validation.db.
 
-Esta prueba verifica adquisicion y cierre del proceso, no un experimento de
-extensibilidad. No se midieron latencias de M3 ni tiempos de incorporacion.
-No se verificaron PostgreSQL, M4, renovacion real de JWT, concurrencia con el
-equipo fisico ni ciclos completos de 300 s contra el servidor central.
-La direccion fisica disponible es un marcador y no se proporciono el JWT del
-dispositivo virtual. Esas verificaciones requieren completar la configuracion y
-seguir el procedimiento del README. No hubo cambios en M3/M4 ni acceso a ellos.
+This check verifies acquisition and process shutdown, not an extensibility
+experiment. M3 latencies and onboarding times were not measured.
+PostgreSQL, M4, actual JWT renewal, concurrency with the physical terminal, and
+complete 300-second cycles against the central server were not verified.
+At this initial stage, the available physical terminal address was a placeholder
+and the virtual device's JWT had not been provided. Those checks required completing
+the configuration and following the README procedure. No M3/M4 changes or access
+occurred during this initial validation.

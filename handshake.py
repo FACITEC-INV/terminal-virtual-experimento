@@ -1,4 +1,4 @@
-"""Diagnostico del GET de sincronizacion original, sin enviar lecturas."""
+"""Diagnose the original synchronization GET request without sending readings."""
 import json
 import re
 import time
@@ -15,7 +15,7 @@ def main():
         if line.startswith('DEVICE_TOKEN='):
             token = line.split('=', 1)[1].strip().strip('"').strip("'")
     if not token:
-        raise SystemExit('DEVICE_TOKEN vacio')
+        raise SystemExit('DEVICE_TOKEN is empty')
     url = c['base_url'].rstrip('/') + c['url_consulta'] + '/' + c['dispositivo_id']
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *args, **kwargs):
@@ -67,7 +67,7 @@ def main():
     directory = confined(c['results']) / ('handshake_' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S_%fZ'))
     directory.mkdir(parents=True)
     (directory / 'handshake.json').write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding='utf-8')
-    print('Diagnostico:', directory)
+    print('Diagnostics:', directory)
 
 
 if __name__ == '__main__':

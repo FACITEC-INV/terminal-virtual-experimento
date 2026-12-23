@@ -1,4 +1,4 @@
-"""Pareado exacto de exportaciones locales/remotas, sin consultar ni modificar M3."""
+"""Match local and remote exports exactly, without querying or modifying M3."""
 import argparse
 import csv
 import json
@@ -57,16 +57,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
     parser.add_argument('--remote', default='remote_virtual_data.csv',
-                        help='CSV de la terminal virtual exportado del servidor remoto')
+                        help='Virtual terminal CSV exported from the remote server')
     args = parser.parse_args()
     folder = args.folder.resolve()
     if not folder.is_relative_to(ROOT):
-        parser.error('La carpeta debe estar dentro de terminal_virtual')
+        parser.error('The folder must be within terminal_virtual')
     config = json.loads((folder / 'config_snapshot.json').read_text(encoding='utf-8'))
     start = config.get('simulation_start')
     zone = datetime.fromisoformat(start).tzinfo if start else None
     if zone is None:
-        parser.error('Se requiere simulation_start con offset en config_snapshot.json para interpretar fechas remotas')
+        parser.error('simulation_start with a UTC offset is required in config_snapshot.json to interpret remote timestamps')
     originals, remotes = read(folder / 'virtual_measurements.csv'), read(folder / args.remote)
     pairs, missing, extra, ambiguous = pair(originals, remotes, zone)
     # Optional independent batch linkage from local SQLite, opened read-only.
@@ -117,7 +117,7 @@ def main():
                     for p, values in differences.items()})
     (output / 'pairing_summary.json').write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding='utf-8')
     print(json.dumps(summary, indent=2, ensure_ascii=False))
-    print('Resultados:', output)
+    print('Results:', output)
 
 
 if __name__ == '__main__':
