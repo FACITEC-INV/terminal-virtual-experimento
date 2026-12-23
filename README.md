@@ -2,7 +2,8 @@
 
 ## Pareado de originales y exportacion remota
 
-Guardar `terminal_virtual_1.csv` en el directorio del experimento y ejecutar:
+Guardar los datos de la terminal virtual exportados del servidor remoto como
+`remote_virtual_data.csv` en el directorio del experimento y ejecutar:
 
 ```powershell
 python pair_measurements.py results/<directorio-del-experimento>

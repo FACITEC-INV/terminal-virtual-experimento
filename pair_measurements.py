@@ -56,7 +56,8 @@ def write(path, rows, fields):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('folder', type=Path)
-    parser.add_argument('--remote', default='terminal_virtual_1.csv')
+    parser.add_argument('--remote', default='remote_virtual_data.csv',
+                        help='CSV de la terminal virtual exportado del servidor remoto')
     args = parser.parse_args()
     folder = args.folder.resolve()
     if not folder.is_relative_to(ROOT):
