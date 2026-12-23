@@ -1,0 +1,46 @@
+{
+  "dispositivo_id": "c78c4bba-cb64-41c8-bd93-de7c30e03a70",
+  "base_url": "http://x.x.x.x:xxxx/api",
+  "url_envio": "/lecturas/add",
+  "url_consulta": "/sync",
+  "refresh_endpoint": "/sync/refresh-token",
+  "acquisition_seconds": 7,
+  "sync_seconds": 300,
+  "duration_seconds": 15,
+  "timeout_seconds": 60,
+  "batch_limit": 1000,
+  "seed": 42,
+  "database": "data/offline_validation.db",
+  "results": "results/offline_validation",
+  "simulation": {
+    "ph": [
+      6.8,
+      6.5,
+      7.2
+    ],
+    "con": [
+      5.0,
+      1.0,
+      10.0
+    ],
+    "od": [
+      8.2,
+      7.8,
+      8.5
+    ],
+    "tur": [
+      0.1,
+      0.0,
+      0.5
+    ],
+    "tem": [
+      25.0,
+      24.0,
+      26.0
+    ],
+    "tds_factor": 0.5,
+    "oxygen_temperature_slope": 0.15,
+    "noise_fraction": 0.01,
+    "precision": 2
+  }
+}
